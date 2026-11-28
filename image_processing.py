@@ -15,6 +15,10 @@ if not hasattr(np, "sctypes"):
 
 from imgaug import augmenters as iaa
 
+PAN_STEER_PER_PIXEL = 0.004
+MAX_PAN_X_PX = 32
+MAX_PAN_Y_PX = 16
+
 
 def display_augmented_and_original(image_paths, steering_angle):
   random_index = random.randint(0, len(image_paths) - 1)
@@ -47,10 +51,13 @@ def zoom(image):
   return z_image
 
 
-def pan(image_to_pan):
-  pan_func = iaa.Affine(translate_percent={"x": (-0.1, 0.1), "y": (-0.1, 0.1)})
+def pan(image_to_pan, steering_angle):
+  dx = np.random.randint(-MAX_PAN_X_PX, MAX_PAN_X_PX + 1)
+  dy = np.random.randint(-MAX_PAN_Y_PX, MAX_PAN_Y_PX + 1)
+  pan_func = iaa.Affine(translate_px={"x": int(dx), "y": int(dy)})
   pan_image = pan_func.augment_image(image_to_pan)
-  return pan_image
+  steering_angle = steering_angle + dx * PAN_STEER_PER_PIXEL
+  return pan_image, steering_angle
 
 
 def img_random_brightness(image):
@@ -71,7 +78,7 @@ def random_augment(image, steering_angle):
   if np.random.rand() < 0.5:
     augment_image = zoom(augment_image)
   if np.random.rand() < 0.5:
-    augment_image = pan(augment_image)
+    augment_image, steering_angle = pan(augment_image, steering_angle)
   if np.random.rand() < 0.5:
     augment_image = img_random_brightness(augment_image)
   if np.random.rand() < 0.5:

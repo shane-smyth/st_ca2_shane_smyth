@@ -11,6 +11,7 @@ import cv2
 sio = socketio.Server()
 app = Flask(__name__)
 SPEED_LIMIT = 15
+MIN_SPEED = 8
 
 def img_preprocess(img):
     img = img[60:135, :, :]
@@ -29,8 +30,12 @@ def telemetry(sid, data):
   image = img_preprocess(image)
   image = np.array([image])
   speed = float(data['speed'])
-  throttle = 1.0 - speed/SPEED_LIMIT
-  steering_angle = float(model.predict(image, verbose=0)[0][0])  # Predict the steering angle
+  steering_angle = float(model(image, training=False).numpy()[0][0])
+  steering_angle = float(np.clip(steering_angle, -1.0, 1.0))
+
+  turn = min(1.0, abs(steering_angle) / 0.5)
+  target_speed = SPEED_LIMIT - (SPEED_LIMIT - MIN_SPEED) * turn
+  throttle = float(np.clip(1.0 - speed / target_speed, -0.5, 1.0))
   send_control(steering_angle, throttle)
 
 
@@ -48,6 +53,6 @@ def send_control(steering_angle, throttle):
   
   
 if __name__ == '__main__':
-  model = load_model('basic_augmented_nvidia_model.keras')
+  model = load_model('.././model3_cant_do1or2.keras')
   app = socketio.WSGIApp(sio, app)
   eventlet.wsgi.server(eventlet.listen(('', 4567)), app)

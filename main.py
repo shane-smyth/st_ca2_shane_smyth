@@ -14,15 +14,21 @@ import ntpath
 from sklearn.utils import shuffle
 from sklearn.model_selection import train_test_split
 import matplotlib.image as mpimg
+from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau
 
 from image_processing import display_augmented_and_original, batch_generator
 
 num_bins = 25
-samples_per_bin = 500
+samples_per_bin = 700
 data_dirs = [
     "./track1",
-    "./track2Rec2"
+    "./track2",
+    "./recovery1",
+    "./recovery2",
+    "./recovery3",
+    "./recovery4",
 ]
+CORRECTION = 0.2
 
 def main():
   data = load_data()
@@ -47,14 +53,19 @@ def  plot_validation_training_distribution(y_train, y_valid):
     
 def train_and_test_model(model, X_train, y_train, X_valid, y_valid):
     print(model.summary())
+    callbacks = [
+        EarlyStopping(monitor='val_loss', patience=6, restore_best_weights=True),
+        ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=2),
+    ]
     history = model.fit(
-      batch_generator(X_train, y_train, 100, 1), 
+      batch_generator(X_train, y_train, 64, 1), 
       steps_per_epoch=300, 
-      epochs=20, 
-      validation_data=batch_generator(X_valid, y_valid, 300, 0), 
-      validation_steps=200, 
+      epochs=30, 
+      validation_data=batch_generator(X_valid, y_valid, 64, 0), 
+      validation_steps=int(np.ceil(len(X_valid) / 64)), 
       verbose=1,
       shuffle=1,
+      callbacks=callbacks
       )
     model.save('basic_augmented_nvidia_model.keras')
     # this is a regression problem so accuracy is not an appropriate metric
@@ -76,14 +87,14 @@ def nvidia_model():
     model.add(Conv2D(48, (5,5), strides=(2,2), activation="elu"))
     model.add(Conv2D(64, (3,3), activation="elu"))
     model.add(Conv2D(64, (3,3), activation="elu"))
-    model.add(Dropout(0.3))
+    model.add(Dropout(0.25))
     model.add(Flatten())
     model.add(Dense(100, activation="elu"))
-    model.add(Dropout(0.3))
+    model.add(Dropout(0.25))
     model.add(Dense(50, activation="elu"))
-    model.add(Dropout(0.3))
+    model.add(Dropout(0.25))
     model.add(Dense(10, activation="elu"))
-    model.add(Dropout(0.3))
+    model.add(Dropout(0.25))
     model.add(Dense(1))
     optimizer = Adam(learning_rate = 0.001)
     model.compile(loss='mse', optimizer = optimizer)
@@ -99,12 +110,18 @@ def split_data(data):
 
 def load_steering_img(data):
     image_path, steerings = [], []
-    for i in range(len(data)):
-        row = data.iloc[i]
-        for cam in ['center', 'left', 'right']:
-            image_path.append(row[cam])
-            steerings.append(float(row['steering']))
-    return np.asarray(image_path), np.asarray(steerings)  
+    for _, row in data.iterrows():
+        steering = float(row['steering'])
+        image_path.append(row['center'])
+        steerings.append(steering)
+        # Side cameras need a corrected label: the left camera looks like the car has
+        # drifted left, so it should steer back right (+); the right camera the opposite.
+        # Using the centre angle for all three teaches the model nothing about recovery.
+        image_path.append(row['left'])
+        steerings.append(float(np.clip(steering + CORRECTION, -1.0, 1.0)))
+        image_path.append(row['right'])
+        steerings.append(float(np.clip(steering - CORRECTION, -1.0, 1.0)))
+    return np.asarray(image_path), np.asarray(steerings) 
   
   
 def plot_balanced_data(balanced_data, centre):

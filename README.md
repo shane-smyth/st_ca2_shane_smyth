@@ -3,7 +3,7 @@
 
 ## First Model
 Only used track 1 data, got around track 1 in about 1 minute 50 seconds
-![alt text](images\image.png)
+![alt text](/images/image.png)
 
 ```
 def train_and_test_model(model, X_train, y_train, X_valid, y_valid):
@@ -53,8 +53,23 @@ The code as first model but with both tracks used to train. Makes it around trac
 
 
 ## Third Model
-Re-recorded track 2 with one lap either direction. Model cannot go around track 1 or 2. Track 1 gets stuck on the bridge, track 2 gets stuck on corners
+Re-recorded track 2 with one lap either direction. Model cannot go around track 1 or 2. Track 1 gets stuck on the bridge, track 2 gets stuck on corners.
 
 Epoch 20/20
 300/300 ━━━━━━━━━━━━━━━━━━━━ 187s 625ms/step - loss: 0.1187 - val_loss: 0.0902
 ![alt text](/images/model3.png)
+
+
+## Fourth Model
+Re-Recorded track 2 with one lap each direction. Still had problem with the bridge on track 1 and the corner on track 2.
+![alt text](/images/model4.png)
+
+
+## Fifth Model
+still had problem with the bridge on track 1 and the corner on track 2.
+![alt text](/images/model5.png)
+
+
+## Sixth Model
+300/300 ━━━━━━━━━━━━━━━━━━━━ 65s 217ms/step - loss: 0.1684 - val_loss: 0.1500 - learning_rate: 1.9531e-06
+![alt text](/images/model6.png)
