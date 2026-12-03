@@ -5,6 +5,11 @@
 /recovery2/
 /recovery3/
 /recovery4/
+/recovery5/
+/recovery6/
+
+/models/
+
 /.venv/
 /__pycache__/
 *.py[cod]

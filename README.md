@@ -73,3 +73,52 @@ still had problem with the bridge on track 1 and the corner on track 2.
 ## Sixth Model
 300/300 ━━━━━━━━━━━━━━━━━━━━ 65s 217ms/step - loss: 0.1684 - val_loss: 0.1500 - learning_rate: 1.9531e-06
 ![alt text](/images/model6.png)
+
+
+## Seventh Model
+Might be the worst model yet, goes of the road straight away for both tracks.
+
+Epoch 20/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 68s 227ms/step - loss: 0.1245 - val_loss: 0.1337 - learning_rate: 3.1250e-05
+![alt text](/images/model7.png)
+
+## Eight Model
+Epoch 36/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 84s 281ms/step - loss: 0.1271 - val_loss: 0.1360 - learning_rate: 1.9531e-06
+
+![alt text](/images/model8.png)
+
+
+## Ninth Model
+Re recorded training data. Didnt get stuck on the bridge in track 1 and made it fully around.
+Almost made it around track 2 but got stuck at one corner, i think i will add more recovery data for that corner.
+
+Epoch 45/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 72s 241ms/step - loss: 0.0989 - val_loss: 0.0881 - learning_rate: 3.9063e-06
+
+![alt text](/images/model9.png.png)
+
+
+## Tenth Model
+Made it around track 1 but couldnt even go 5 meters with crashing on track 2.
+
+Epoch 23/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 78s 261ms/step - loss: 0.1215 - val_loss: 0.1019 - learning_rate: 3.1250e-05
+
+![alt text](/images/model10.png)
+
+## Eleventh Model
+Model was smoother around track 1 but still had the same issues with one of the corners on track2
+
+Epoch 48/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 70s 236ms/step - loss: 0.0926 - val_loss: 0.0825 - learning_rate: 7.8125e-06
+
+![alt text](/images/model11.png)
+
+
+## Twelfth Model
+
+Epoch 34/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 92s 306ms/step - loss: 0.0916 - val_loss: 0.0817 - learning_rate: 6.2500e-05
+
+![alt text](/images/model12.png)
