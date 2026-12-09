@@ -11,7 +11,10 @@ import cv2
 
 sio = socketio.Server()
 app = Flask(__name__)
-MAX_SPEED = 30
+
+# max speed of the car is 30mph but i set this to 35 because when it was at 30 the car 
+# never actually got to 30, with 35 it still cant get to 30 but it gets a little higher.
+MAX_SPEED = 35 
 MIN_SPEED = 9  # in tight corners
 TURN_FOR_MIN_SPEED = 0.5  # |steering| at which the target has dropped to MIN_SPEED
 
@@ -39,7 +42,11 @@ def telemetry(sid, data):
     image = np.expand_dims(image, axis=0)
     speed = float(data["speed"])
 
+    # Predict the raw steering angle using the model
     raw_steering = float(model(image, training=False).numpy()[0][0])
+    
+    # uses both the current prediction and the previous steering angle for smoothing
+    # it also helps reduce sudden jerks in steering.
     steering_angle = (
         STEER_SMOOTHING * prev_steering + (1.0 - STEER_SMOOTHING) * raw_steering
     )
@@ -49,8 +56,9 @@ def telemetry(sid, data):
     # slow down in proportion to how hard we are turning. The target speed falls
     # from MAX_SPEED to MIN_SPEED as |steering| rises, and the throttle chases it.
     turn = min(1.0, abs(steering_angle) / TURN_FOR_MIN_SPEED)
+    # target speed allows the car to slow down for tighter corners.
     target_speed = MAX_SPEED - (MAX_SPEED - MIN_SPEED) * turn
-    # Negative throttle brakes in the simulator, so cap it to avoid stopping dead.
+    # Negative throttle brakes in the simulator, so capping it avoids stopping dead.
     throttle = float(np.clip(1.0 - speed / target_speed, -0.5, 1.0))
 
     send_control(steering_angle, throttle)
@@ -75,6 +83,6 @@ def send_control(steering_angle, throttle):
 
 
 if __name__ == "__main__":
-    model = load_model("models/new_data_model_v3.keras") # v3 is the best performing model so far
+    model = load_model("models/final_6.keras") # new_data_model_v3 is the second best model
     app = socketio.WSGIApp(sio, app)
     eventlet.wsgi.server(eventlet.listen(("", 4567)), app)

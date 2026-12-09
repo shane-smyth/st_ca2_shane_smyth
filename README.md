@@ -122,3 +122,58 @@ Epoch 34/60
 300/300 ━━━━━━━━━━━━━━━━━━━━ 92s 306ms/step - loss: 0.0916 - val_loss: 0.0817 - learning_rate: 6.2500e-05
 
 ![alt text](/images/model12.png)
+
+
+## Thirteenth
+
+Epoch 18/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 69s 230ms/step - loss: 0.0899 - val_loss: 0.1046 - learning_rate: 2.5000e-04
+
+![alt text](/images/model13.png)
+
+
+## Fouteennth
+
+Epoch 26/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 63s 209ms/step - loss: 0.1575 - val_loss: 0.1245 - learning_rate: 1.5625e-05
+
+![alt text](/images/model14.png)
+
+
+## Fifteenth
+
+Epoch 13/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 91s 305ms/step - loss: 0.1562 - val_loss: 0.1306 - learning_rate: 1.2500e-04
+
+![alt text](/images/model15.png)
+
+Epoch 39/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 84s 282ms/step - loss: 0.1014 - val_loss: 0.0815 - learning_rate: 7.8125e-06
+
+## Sixteenth
+
+![alt text](/images/model16.png)
+
+
+## Seventeenth
+
+![alt text](/images/model17.png)
+
+Epoch 41/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 80s 269ms/step - loss: 0.0945 - val_loss: 0.0792 - learning_rate: 1.5625e-05
+
+
+## Eighteenth
+
+Epoch 60/60
+300/300 ━━━━━━━━━━━━━━━━━━━━ 95s 317ms/step - loss: 0.0966 - val_loss: 0.0800 - learning_rate: 1.2207e-07
+
+### Track 1: 
+- MAX_SPEED = 35 
+- ~1m50sec
+
+### Track 2:
+- MAX_SPEED = 35
+- ~4m25sec
+
+![alt text](/images/model18.png)

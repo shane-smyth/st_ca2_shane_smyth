@@ -5,7 +5,7 @@ from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Dense
 from tensorflow.keras.optimizers import Adam
 from tensorflow.keras.layers import Dropout, Flatten
-from tensorflow.keras.layers import Conv2D, MaxPooling2D
+from tensorflow.keras.layers import Conv2D
 import cv2
 import pandas as pd
 import random
@@ -19,39 +19,44 @@ from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau
 from image_processing import display_augmented_and_original, batch_generator
 
 num_bins = 25
-samples_per_bin = 600
+samples_per_bin = 700
 data_dirs = [
-    "./track1",
-    "./track2",
-    "./track2Rec2",
+    "./training_data/track1",
+    "./training_data/track2",
+    "./training_data/track2Rec2", # recording of track 2 going the opposite direction
 ]
 recovery_dirs = [
-    "./recovery1",
-    "./recovery2",
-    "./recovery3",
-    "./recovery4",
-    "./recovery5",
-    "./recovery6",
+    "./training_data/recovery1",
+    "./training_data/recovery2",
+    "./training_data/recovery3",
+    "./training_data/recovery4",
+    "./training_data/recovery5",
+    "./training_data/recovery6",
 ]
-RECOVERY_REPEAT = 3
-MIN_RECOVERY_STEERING = 0.05
-CORRECTION = 0.15
+RECOVERY_REPEAT = 2 # how many times to repeat recovery frames
+MIN_RECOVERY_STEERING = 0.05 # minimum steering angle for recovery frames
+CORRECTION = 0.18
 
 
 def main():
+    # added this just so that the training is more reproducible
+    tensorflow.keras.utils.set_random_seed(77)
+
     main_data = load_data(data_dirs)
     bins, centre = bin_and_plot_data(main_data)
-    balanced_data = balance_data(main_data, bins)
+    balanced_data = balance_data(main_data, bins) # removes most straight driving data
 
     recovery_data = load_data(recovery_dirs)
+    
     # Drop the near-straight frames: in a recovery clip these are the car sitting or
     # drifting at the edge, not the steer-back, and repeating them teaches "go straight".
     n_before = len(recovery_data)
     recovery_data = recovery_data[
-        recovery_data["steering"].abs() > MIN_RECOVERY_STEERING
+        recovery_data["steering"].abs() > MIN_RECOVERY_STEERING # minimum steering angle for recovery frames
     ].reset_index(drop=True)
     print(f"Recovery frames kept: {len(recovery_data)} of {n_before}")
 
+    # put the recovery and normal data together
     balanced_data = pd.concat([balanced_data, recovery_data], ignore_index=True)
     plot_balanced_data(balanced_data, centre)
     X_train, X_valid, y_train, y_valid, image_paths = split_data(balanced_data)
@@ -74,21 +79,23 @@ def plot_validation_training_distribution(y_train, y_valid):
 
 def train_and_test_model(model, X_train, y_train, X_valid, y_valid):
     print(model.summary())
+    # I added EarlyStopping to stop training when the validation loss stops improving
+    # and ReduceLROnPlateau to reduce the learning rate when the validation loss plateaus.
     callbacks = [
         EarlyStopping(monitor="val_loss", patience=6, restore_best_weights=True),
         ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=2),
     ]
     history = model.fit(
-        batch_generator(X_train, y_train, 64, 1),
-        steps_per_epoch=300,
+        batch_generator(X_train, y_train, 64, 1), # 64 images at a time
+        steps_per_epoch=300, # 300 * 64 = 19200 images per epoch
         epochs=60,
         validation_data=batch_generator(X_valid, y_valid, 64, 0),
-        validation_steps=int(np.ceil(len(X_valid) / 64)),
+        validation_steps=int(np.ceil(len(X_valid) / 64)), # how many validation batches per epoch
         verbose=1,
         shuffle=1,
         callbacks=callbacks,
     )
-    model.save("new_data_model_v4.keras")
+    model.save("models/test_dont_use.keras")
     # this is a regression problem so accuracy is not an appropriate metric
     # you would have to get the steering angle exactly right for it to be
     # conunted as accurate. As there is an infinite number of possible steering angles,
@@ -103,14 +110,12 @@ def train_and_test_model(model, X_train, y_train, X_valid, y_valid):
 
 def nvidia_model():
     model = Sequential()
-    model.add(
-        Conv2D(24, (5, 5), strides=(2, 2), input_shape=(66, 200, 3), activation="elu")
-    )
+    model.add(Conv2D(24, (5, 5), strides=(2, 2), input_shape=(66, 200, 3), activation="elu"))
     model.add(Conv2D(36, (5, 5), strides=(2, 2), activation="elu"))
     model.add(Conv2D(48, (5, 5), strides=(2, 2), activation="elu"))
     model.add(Conv2D(64, (3, 3), activation="elu"))
     model.add(Conv2D(64, (3, 3), activation="elu"))
-    model.add(Dropout(0.25))
+    model.add(Dropout(0.25)) # I made the dropout rate 0.25 because 0.5 seemed too high
     model.add(Flatten())
     model.add(Dense(100, activation="elu"))
     model.add(Dropout(0.25))
@@ -186,13 +191,16 @@ def bin_and_plot_data(data):
 
 
 def oversample_recovery_data(X_train, y_train):
+    # finds the training images that came from the recovery folders
+    # by checking if their file paths match the recovery folders.
+    # and oversamples them to increase their representation in the training set.
     recovery_img_dirs = {
         os.path.normpath(os.path.join(d, "IMG")) for d in recovery_dirs
     }
     is_recovery = np.array(
         [os.path.dirname(os.path.normpath(p)) in recovery_img_dirs for p in X_train]
     )
-    assert is_recovery.any(), "No recovery images matched - check recovery_dirs"
+    assert is_recovery.any(), "No recovery images matched"
     extra_X = np.tile(X_train[is_recovery], RECOVERY_REPEAT - 1)
     extra_y = np.tile(y_train[is_recovery], RECOVERY_REPEAT - 1)
     X_train = np.concatenate([X_train, extra_X])
@@ -207,6 +215,7 @@ def oversample_recovery_data(X_train, y_train):
 def load_data(data_dirs):
     columns = ["center", "left", "right", "steering", "throttle", "reverse", "speed"]
     frames = []
+    # Reads the driving csv from each dataset and updates the image paths so they point to the correct image files.
     for data_dir in data_dirs:
         df = pd.read_csv(os.path.join(data_dir, "driving_log.csv"), names=columns)
         img_dir = os.path.join(data_dir, "IMG")

@@ -15,6 +15,7 @@ if not hasattr(np, "sctypes"):
 
 from imgaug import augmenters as iaa
 
+# Pan settings
 PAN_STEER_PER_PIXEL = 0.004
 MAX_PAN_X_PX = 32
 MAX_PAN_Y_PX = 16
@@ -52,6 +53,7 @@ def zoom(image):
 
 
 def pan(image_to_pan, steering_angle):
+  # Pan the image randomly and adjust the steering angle accordingly
   dx = np.random.randint(-MAX_PAN_X_PX, MAX_PAN_X_PX + 1)
   dy = np.random.randint(-MAX_PAN_Y_PX, MAX_PAN_Y_PX + 1)
   pan_func = iaa.Affine(translate_px={"x": int(dx), "y": int(dy)})
@@ -61,6 +63,7 @@ def pan(image_to_pan, steering_angle):
 
 
 def img_random_brightness(image):
+  # Randomly change the brightness of the image, especially important for track 2
   bright_func = iaa.Multiply((0.2, 1.2))
   bright_image = bright_func.augment_image(image)
   return bright_image
